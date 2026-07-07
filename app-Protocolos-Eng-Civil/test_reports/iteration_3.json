@@ -1,0 +1,49 @@
+{
+  "summary": "CRITICAL BUG: The digital-signature feature for EPIs is unreachable from the UI. Code + runtime testing on mobile viewport (390x844) confirmed the form in /app/frontend/app/epis.tsx never renders the 'ASSINATURA DIGITAL' section, the 'COLETAR ASSINATURA' button (testID epi-signature-open), the signature preview, or the 'REFAZER' button (testID epi-signature-redo). `setSignatureVisible(true)` is never invoked anywhere in the file, so the SignatureCanvas modal (signature-canvas / signature-save / signature-clear / signature-close) can never be opened. As a consequence, the empty-signature guard alert cannot be exercised (there is no way to leave signatureData null AND collect one), the preview flow, backend persistence of signature_base64, and the design-compliance check on the modal cannot be validated. Playwright confirmed: epi-name/epi-type/epi-save are present, but epi-signature-open, epi-signature-redo, and signature-canvas are all absent from the DOM. Styles for the missing UI (sigOpenBtn, sigPreviewBlock, sigOkBadge, sigActions, sigBtn, sigThumb, sigPreviewImg) are defined in the StyleSheet but never used — the developer added infrastructure and forgot the JSX. Zero of the 11 review-request checkpoints beyond the pre-existing epi-toggle can be exercised.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "EPIsScreen form", "issue": "Missing 'COLETAR ASSINATURA' Pressable (testID epi-signature-open). Nothing calls setSignatureVisible(true), so SignatureCanvas never opens. Reference: /app/frontend/app/epis.tsx lines 47-59 (form block ends at epi-save; no signature section).", "testID": "epi-signature-open", "priority": "CRITICAL"},
+      {"component": "EPIsScreen form", "issue": "Missing signature preview <Image> + 'COLETADA' badge + 'REFAZER' button (testID epi-signature-redo). Should appear after signatureData is set. Reference: /app/frontend/app/epis.tsx (no JSX rendering signatureData in the form; only in card list at line 71).", "testID": "epi-signature-redo", "priority": "CRITICAL"},
+      {"component": "EPIsScreen form", "issue": "Signature-empty guard alert (line 25) cannot be reached in normal flow because signatureData can never become non-null through the UI. The Alert path is dead code from user's perspective.", "testID": "epi-save", "priority": "HIGH"},
+      {"component": "SignatureCanvas modal", "issue": "Not testable — modal is imported and mounted (lines 81-88) but never made visible. All modal testIDs (signature-canvas, signature-save, signature-clear, signature-close) are unreachable via UI.", "testID": "signature-canvas", "priority": "CRITICAL"}
+    ],
+    "integration_issues": [
+      {"flow": "EPI create with signature_base64", "issue": "Cannot be exercised end-to-end via UI. Backend POST /api/epis appears ready to accept signature_base64 (field passed at line 30) but no user flow produces the value.", "affected_testIDs": ["epi-signature-open", "signature-save", "epi-save"]}
+    ],
+    "design_issues": [
+      {"screen": "EPIs form", "issues": ["Signature block is entirely absent from the form. Cannot assess visual compliance (0 radius, 2pt black borders, orange confirm button) because the UI does not render."]}
+    ],
+    "react_native_issues": [
+      {"component": "SignatureCanvas hint overlay", "issue": "Uses `pointerEvents=\"none\"` as a JSX prop on <View> (line 111 in /app/frontend/src/components/SignatureCanvas.tsx). React Native Web logs 'props.pointerEvents is deprecated. Use style.pointerEvents'. Migrate to style={{ pointerEvents: 'none' }}."}
+    ]
+  },
+  "test_report_links": [
+    "/app/test_reports/iteration_2.json",
+    "/tmp/epis_form.png",
+    "/tmp/epis_form_after_save.png"
+  ],
+  "action_items": [
+    "Add the missing signature UI to the EPI form in /app/frontend/app/epis.tsx (below the TIPO DE EPI TextInput, before epi-save). Required elements: (a) Text label 'ASSINATURA DIGITAL', (b) When signatureData is null: <Pressable testID=\"epi-signature-open\" onPress={() => setSignatureVisible(true)} style={styles.sigOpenBtn}> with icon + 'COLETAR ASSINATURA' text (c) When signatureData is set: a preview block using styles.sigPreviewBlock containing <Image source={{uri: signatureData}} style={styles.sigPreviewImg}/>, a 'COLETADA' badge (styles.sigOkBadge / sigOkText), and a <Pressable testID=\"epi-signature-redo\" onPress={() => setSignatureVisible(true)}> with 'REFAZER' label (styles.sigBtn / sigBtnText).",
+    "Fix pointerEvents deprecation: In /app/frontend/src/components/SignatureCanvas.tsx line 111 change `<View pointerEvents=\"none\" style={styles.hint}>` to `<View style={[styles.hint, { pointerEvents: 'none' }]}>`.",
+    "After the fix, retest full flow: open form → open modal → validate disabled save when empty → draw (Playwright mouse.down/move/up on signature-canvas) → clear → draw → save → verify preview + REFAZER visible → epi-save → verify new card shows signature preview → GET /api/epis (Bearer) and confirm signature_base64 starts with 'data:image/svg+xml;base64,'."
+  ],
+  "critical_code_review_comments": [
+    "epi-signature UI JSX was never added to the form despite state (signatureVisible, signatureData), the Save-time guard, the imported SignatureCanvas component, and dedicated styles (sigOpenBtn/sigPreviewBlock/sigOkBadge/sigActions/sigBtn/sigBtnText/sigThumb/sigPreviewImg) all being present. Classic incomplete implementation.",
+    "SignatureCanvas component itself looks correct: PanResponder-based stroke capture, SVG-with-white-rect + base64 data URL on save, disabled save when !drawn (opacity 0.4), testIDs on canvas/clear/save/close, brutalist styling (2pt borders, orange primary via colors.brand). Not tested at runtime because it never opens.",
+    "The `_, setTick` pattern (line 37) to force re-render during PanResponderMove is acceptable but relies on locationX/locationY from nativeEvent, which behaves differently on react-native-web vs native. On web PanResponder rarely produces continuous move events reliably — this is likely to be flaky on the web preview even once the entry-point button is added. Consider a `web`-specific pointer-events fallback if signature capture on web is required."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "not tested (frontend-only request)",
+    "frontend": "0% of new signature flow reachable (0/11 spec checkpoints). Pre-existing EPI CRUD (epi-toggle/epi-name/epi-type/epi-save) still functions."
+  },
+  "seed_data_creation": "None. No new records created because save requires signatureData which is unreachable.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Frontend URL: https://fieldai-works.preview.emergentagent.com. Mobile viewport 390x844. Login prefilled: engenheiro@demo.com/demo123. Path: Login → PERFIL tab → menu-epis → epi-toggle to open form. AFTER FIX, expect testIDs: epi-signature-open (opens modal), signature-canvas / signature-clear / signature-save / signature-close (inside modal), epi-signature-redo (after signature collected), epi-save. To simulate drawing on web via Playwright: locate the signature-canvas bounding box, then mouse.move to start; mouse.down(); a series of mouse.move() with small steps; mouse.up(). Note: react-native-web PanResponder locationX/locationY on web may not fire onPanResponderMove reliably — if drawing does not appear, this is a react-native-web PanResponder limitation and not a defect in the app's business logic. Backend endpoint: POST /api/epis with signature_base64 (data:image/svg+xml;base64,...). Verify with GET /api/epis using Bearer token from login response.",
+  "rca_of_issue": "ROOT CAUSE: /app/frontend/app/epis.tsx was updated to add: (1) SignatureCanvas import, (2) signatureVisible/signatureData state, (3) validation guard in save(), (4) SignatureCanvas render at bottom of screen, (5) styles for sigOpenBtn/sigPreviewBlock/sigOkBadge/sigActions/sigBtn/sigThumb/sigPreviewImg, and (6) signature thumbnail on saved cards. However, the JSX that USES the sig* styles (the 'COLETAR ASSINATURA' Pressable inside the form, the signature preview block conditional on signatureData) was never written. As a result `setSignatureVisible(true)` is never called (grep confirms only the false setter is invoked in onClose and onSave handlers). REPRODUCTION: open the form on /epis, observe the form ends at 'REGISTRAR ENTREGA' with no signature section. Playwright confirms the four sig-related testIDs (epi-signature-open, epi-signature-redo, signature-canvas plus all sub-modal testIDs) are absent from the rendered DOM. MITIGATION: add the missing JSX per the action item above; the underlying SignatureCanvas component and state wiring are already correct and only need to be triggered by a Pressable inside the form block."
+}
