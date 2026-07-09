@@ -41,14 +41,7 @@ export default function RDOScreen() {
     if (!uri) return;
     setBusy(true);
     try {
-      const form = new FormData();
-      // @ts-ignore
-      form.append("file", { uri, name: "rdo.m4a", type: "audio/m4a" });
-      const token = (await import("@/src/utils/storage")).storage;
-      const t = await token.secureGet<string>("auth_token", "");
-      const res = await fetch(`${BASE}/api/rdo/transcribe`, { method: "POST", headers: { Authorization: `Bearer ${t}` }, body: form as any });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Erro");
+      const data = await api<{ transcript: string; structured: any }> ("/rdo/transcribe", { method: "POST", body: { uri }, auth: true });
       setTranscript(data.transcript || "");
       setStructured(data.structured || null);
     } catch (e: any) { Alert.alert("Transcrição", String(e?.message || e)); }

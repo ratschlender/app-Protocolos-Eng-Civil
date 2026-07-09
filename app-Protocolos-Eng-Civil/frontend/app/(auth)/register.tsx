@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Pressable, TextInput, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { api, saveAuth } from "@/src/api";
+import { api, buildOfflineUser, getRequireCredentials, saveAuth, setRequireCredentials } from "@/src/api";
 import { colors, spacing, fonts, fontSize, roleLabel } from "@/src/theme";
 
 const ROLES = ["engenheiro", "estagiario", "mestre_obras", "tec_seguranca", "diretor"];
@@ -16,6 +16,13 @@ export default function Register() {
   const [role, setRole] = useState("engenheiro");
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
+  const [requireCredentials, setRequireCredentialsState] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      setRequireCredentialsState(await getRequireCredentials());
+    })();
+  }, []);
 
   const submit = async () => {
     setErr("");
@@ -48,6 +55,16 @@ export default function Register() {
 
           <Text style={styles.label}>SENHA</Text>
           <TextInput testID="register-password" value={password} onChangeText={setPassword} secureTextEntry style={styles.input} placeholder="Mín. 6 caracteres" placeholderTextColor={colors.info} />
+
+          <Pressable onPress={() => { const next = !requireCredentials; setRequireCredentialsState(next); setRequireCredentials(next); }} style={styles.toggleRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.toggleLabel}>EXIGIR E-MAIL E SENHA</Text>
+              <Text style={styles.toggleHint}>{requireCredentials ? "Ativado" : "Desativado (cadastro demo local)"}</Text>
+            </View>
+            <View style={[styles.toggleSwitch, requireCredentials && styles.toggleSwitchActive]}>
+              <View style={[styles.toggleDot, requireCredentials && styles.toggleDotActive]} />
+            </View>
+          </Pressable>
 
           <Text style={styles.label}>CARGO</Text>
           <View style={styles.rolesRow}>
@@ -83,4 +100,11 @@ const styles = StyleSheet.create({
   primaryBtn: { marginTop: spacing.xl, backgroundColor: colors.brand, borderWidth: 2, borderColor: colors.borderStrong, paddingVertical: spacing.lg, alignItems: "center", minHeight: 52 },
   primaryBtnText: { color: colors.onBrand, fontFamily: fonts.display, fontWeight: "900", fontSize: fontSize.base, letterSpacing: 1 },
   err: { color: colors.error, fontFamily: fonts.mono, fontSize: fontSize.sm, marginTop: spacing.md },
+  toggleRow: { marginTop: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderWidth: 2, borderColor: colors.borderStrong, padding: spacing.md, backgroundColor: colors.surfaceSecondary },
+  toggleLabel: { fontFamily: fonts.display, fontWeight: "900", fontSize: fontSize.sm, color: colors.onSurface, letterSpacing: 0.5 },
+  toggleHint: { fontFamily: fonts.mono, fontSize: fontSize.xs, color: colors.info, marginTop: 2 },
+  toggleSwitch: { width: 48, height: 28, borderWidth: 2, borderColor: colors.borderStrong, borderRadius: 14, justifyContent: "center", paddingHorizontal: 2, backgroundColor: colors.surface },
+  toggleSwitchActive: { backgroundColor: colors.brand },
+  toggleDot: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.borderStrong, marginLeft: 0 },
+  toggleDotActive: { marginLeft: 20, backgroundColor: colors.onBrand },
 });
