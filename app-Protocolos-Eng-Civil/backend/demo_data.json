@@ -1,0 +1,179 @@
+{
+  "obra": {
+    "id": "obra-demo",
+    "name": "Residencial Vila Nova",
+    "address": "Modo demo local",
+    "progress": 62,
+    "start_date": "2025-08-01",
+    "end_date": "2026-12-15",
+    "seeded": true,
+    "created_at": "2026-07-09T22:54:46.949492+00:00"
+  },
+  "users": [
+    {
+      "id": "demo-engenheiro",
+      "name": "Ana Silva",
+      "email": "engenheiro@demo.com",
+      "password_hash": "d3ad9315b7be5dd53b31a273b3b3aba5defe700808305aa16a3062b76658a791",
+      "role": "engenheiro",
+      "obra_id": "obra-demo",
+      "created_at": "2026-07-09T22:54:47.203907+00:00"
+    },
+    {
+      "id": "demo-estagiario",
+      "name": "Pedro Costa",
+      "email": "estagiario@demo.com",
+      "password_hash": "d3ad9315b7be5dd53b31a273b3b3aba5defe700808305aa16a3062b76658a791",
+      "role": "estagiario",
+      "obra_id": "obra-demo",
+      "created_at": "2026-07-09T22:54:47.457222+00:00"
+    },
+    {
+      "id": "demo-mestre",
+      "name": "Carlos Souza",
+      "email": "mestre@demo.com",
+      "password_hash": "d3ad9315b7be5dd53b31a273b3b3aba5defe700808305aa16a3062b76658a791",
+      "role": "mestre_obras",
+      "obra_id": "obra-demo",
+      "created_at": "2026-07-09T22:54:47.711094+00:00"
+    },
+    {
+      "id": "demo-seguranca",
+      "name": "Roberto Lima",
+      "email": "seguranca@demo.com",
+      "password_hash": "d3ad9315b7be5dd53b31a273b3b3aba5defe700808305aa16a3062b76658a791",
+      "role": "tec_seguranca",
+      "obra_id": "obra-demo",
+      "created_at": "2026-07-09T22:54:47.963893+00:00"
+    },
+    {
+      "id": "demo-diretor",
+      "name": "Marcia Oliveira",
+      "email": "diretor@demo.com",
+      "password_hash": "d3ad9315b7be5dd53b31a273b3b3aba5defe700808305aa16a3062b76658a791",
+      "role": "diretor",
+      "obra_id": "obra-demo",
+      "created_at": "2026-07-09T22:54:48.217452+00:00"
+    }
+  ],
+  "nonconformities": [
+    {
+      "id": "nc-demo-1",
+      "obra_id": "obra-demo",
+      "user_id": "seed",
+      "user_name": "Sistema",
+      "title": "Falta de guarda-corpo no pavimento 5",
+      "description": "Ausência de proteção coletiva na periferia da laje.",
+      "severity": "critica",
+      "status": "aberta",
+      "auto_generated": false,
+      "created_at": "2026-07-09T22:54:48.217472+00:00"
+    }
+  ],
+  "rdos": [
+    {
+      "id": "rdo-demo-1",
+      "obra_id": "obra-demo",
+      "user_id": "seed",
+      "user_name": "Sistema",
+      "text": "Concretagem dos pilares P1 a P8. Equipe de 14 trabalhadores. Clima ensolarado. Sem incidentes.",
+      "weather": "ensolarado",
+      "workers_count": 14,
+      "date": "2026-05-14",
+      "created_at": "2026-07-09T22:54:48.217477+00:00"
+    }
+  ],
+  "checklists": [
+    {
+      "id": "check-demo-1",
+      "obra_id": "obra-demo",
+      "user_id": "seed",
+      "user_name": "Sistema",
+      "service_type": "alvenaria",
+      "items": [
+        {
+          "id": "item-demo-1",
+          "title": "Prumo",
+          "status": "ok",
+          "note": "Conforme"
+        },
+        {
+          "id": "item-demo-2",
+          "title": "Nível",
+          "status": "pendente",
+          "note": ""
+        }
+      ],
+      "status": "em_andamento",
+      "created_at": "2026-07-09T22:54:48.217483+00:00"
+    }
+  ],
+  "inspections": [
+    {
+      "id": "insp-demo-1",
+      "obra_id": "obra-demo",
+      "user_id": "seed",
+      "user_name": "Sistema",
+      "image_base64": "",
+      "location": "Pavimento 2",
+      "analysis": {
+        "issues": [],
+        "summary": "Análise demo local"
+      },
+      "created_at": "2026-07-09T22:54:48.217487+00:00"
+    }
+  ],
+  "photos": [],
+  "epis": [],
+  "quality": [],
+  "chat_messages": [
+    {
+      "id": "8cdd9c08-d035-4e06-9563-be115f2a7113",
+      "session_id": "sess-1783638712529",
+      "user_id": "demo-engenheiro",
+      "role": "user",
+      "content": "eu vi um cara transformando cal virgem em cal normal, como prossegir?",
+      "created_at": "2026-07-09T23:11:57.074173+00:00"
+    },
+    {
+      "id": "4fb24949-1cd4-418f-8dc8-129ca3fdf345",
+      "session_id": "sess-1783638712529",
+      "user_id": "demo-engenheiro",
+      "role": "assistant",
+      "content": "Resposta demo local: eu vi um cara transformando cal virgem em cal normal, como prossegir? — verifique guarda-corpo, EPI e alinhamento do pavimento.",
+      "created_at": "2026-07-09T23:11:57.074372+00:00"
+    },
+    {
+      "id": "b4745d4e-d1b1-47ec-be4d-797831107b35",
+      "session_id": "sess-1783638712529",
+      "user_id": "demo-engenheiro",
+      "role": "user",
+      "content": "tudo normal, só a cal não está mais virgem",
+      "created_at": "2026-07-09T23:12:22.138722+00:00"
+    },
+    {
+      "id": "851430d7-a6e8-4abe-a3d7-aa4dbb771eda",
+      "session_id": "sess-1783638712529",
+      "user_id": "demo-engenheiro",
+      "role": "assistant",
+      "content": "Resposta demo local: tudo normal, só a cal não está mais virgem — verifique guarda-corpo, EPI e alinhamento do pavimento.",
+      "created_at": "2026-07-09T23:12:22.138928+00:00"
+    },
+    {
+      "id": "3d1a87f3-afba-479b-9f2b-bec0a1d10c4b",
+      "session_id": "sess-1783638812385",
+      "user_id": "demo-engenheiro",
+      "role": "user",
+      "content": "fala fí",
+      "created_at": "2026-07-09T23:13:50.020361+00:00"
+    },
+    {
+      "id": "19be91df-ec0f-40e2-8f43-bfa141348ef1",
+      "session_id": "sess-1783638812385",
+      "user_id": "demo-engenheiro",
+      "role": "assistant",
+      "content": "Resposta demo local: fala fí — verifique guarda-corpo, EPI e alinhamento do pavimento.",
+      "created_at": "2026-07-09T23:13:50.020528+00:00"
+    }
+  ]
+}

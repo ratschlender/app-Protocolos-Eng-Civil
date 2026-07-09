@@ -12,12 +12,13 @@ import uuid
 import base64
 import tempfile
 import json
+import hashlib
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Any
 from pydantic import BaseModel, Field, EmailStr
+import asyncio
 
-import bcrypt
 import jwt
 
 try:
@@ -56,10 +57,10 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 # --- Env ---
-MONGO_URL = os.environ['MONGO_URL']
-DB_NAME = os.environ['DB_NAME']
-EMERGENT_LLM_KEY = os.environ['EMERGENT_LLM_KEY']
-JWT_SECRET = os.environ['JWT_SECRET']
+MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
+DB_NAME = os.environ.get('DB_NAME', 'test_database')
+EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', 'demo-key')
+JWT_SECRET = os.environ.get('JWT_SECRET', 'local-demo-secret')
 JWT_ALG = "HS256"
 JWT_EXP_HOURS = 24 * 30
 
@@ -73,11 +74,83 @@ security = HTTPBearer(auto_error=False)
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+DEMO_DATA_PATH = ROOT_DIR / "demo_data.json"
 
-# ====================== HELPERS ======================
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
+
+def hash_pw(pw: str) -> str:
+    return hashlib.sha256(pw.encode("utf-8")).hexdigest()
+
+
+def verify_pw(pw: str, h: str) -> bool:
+    try:
+        return hash_pw(pw) == h
+    except Exception:
+        return False
+
+
+def load_demo_store() -> dict[str, Any]:
+    if DEMO_DATA_PATH.exists():
+        try:
+            data = json.loads(DEMO_DATA_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                for user in data.get("users", []):
+                    if isinstance(user, dict) and user.get("email") and ("@demo.com" in user.get("email", "") or user.get("role") in {"engenheiro", "estagiario", "mestre_obras", "tec_seguranca", "diretor"}):
+                        user["password_hash"] = hash_pw("demo123")
+                DEMO_DATA_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+                return data
+        except Exception:
+            pass
+    demo_store = {
+        "obra": {
+            "id": "obra-demo",
+            "name": "Residencial Vila Nova",
+            "address": "Modo demo local",
+            "progress": 62,
+            "start_date": "2025-08-01",
+            "end_date": "2026-12-15",
+            "seeded": True,
+            "created_at": now_iso(),
+        },
+        "users": [
+            {"id": "demo-engenheiro", "name": "Ana Silva", "email": "engenheiro@demo.com", "password_hash": hash_pw("demo123"), "role": "engenheiro", "obra_id": "obra-demo", "created_at": now_iso()},
+            {"id": "demo-estagiario", "name": "Pedro Costa", "email": "estagiario@demo.com", "password_hash": hash_pw("demo123"), "role": "estagiario", "obra_id": "obra-demo", "created_at": now_iso()},
+            {"id": "demo-mestre", "name": "Carlos Souza", "email": "mestre@demo.com", "password_hash": hash_pw("demo123"), "role": "mestre_obras", "obra_id": "obra-demo", "created_at": now_iso()},
+            {"id": "demo-seguranca", "name": "Roberto Lima", "email": "seguranca@demo.com", "password_hash": hash_pw("demo123"), "role": "tec_seguranca", "obra_id": "obra-demo", "created_at": now_iso()},
+            {"id": "demo-diretor", "name": "Marcia Oliveira", "email": "diretor@demo.com", "password_hash": hash_pw("demo123"), "role": "diretor", "obra_id": "obra-demo", "created_at": now_iso()},
+        ],
+        "nonconformities": [
+            {"id": "nc-demo-1", "obra_id": "obra-demo", "user_id": "seed", "user_name": "Sistema", "title": "Falta de guarda-corpo no pavimento 5", "description": "Ausência de proteção coletiva na periferia da laje.", "severity": "critica", "status": "aberta", "auto_generated": False, "created_at": now_iso()},
+        ],
+        "rdos": [
+            {"id": "rdo-demo-1", "obra_id": "obra-demo", "user_id": "seed", "user_name": "Sistema", "text": "Concretagem dos pilares P1 a P8. Equipe de 14 trabalhadores. Clima ensolarado. Sem incidentes.", "weather": "ensolarado", "workers_count": 14, "date": "2026-05-14", "created_at": now_iso()},
+        ],
+        "checklists": [
+            {"id": "check-demo-1", "obra_id": "obra-demo", "user_id": "seed", "user_name": "Sistema", "service_type": "alvenaria", "items": [{"id": "item-demo-1", "title": "Prumo", "status": "ok", "note": "Conforme"}, {"id": "item-demo-2", "title": "Nível", "status": "pendente", "note": ""}], "status": "em_andamento", "created_at": now_iso()},
+        ],
+        "inspections": [
+            {"id": "insp-demo-1", "obra_id": "obra-demo", "user_id": "seed", "user_name": "Sistema", "image_base64": "", "location": "Pavimento 2", "analysis": {"issues": [], "summary": "Análise demo local"}, "created_at": now_iso()},
+        ],
+        "photos": [],
+        "epis": [],
+        "quality": [],
+        "chat_messages": [],
+    }
+    DEMO_DATA_PATH.write_text(json.dumps(demo_store, ensure_ascii=False, indent=2), encoding="utf-8")
+    return demo_store
+
+
+def save_demo_store() -> None:
+    DEMO_DATA_PATH.write_text(json.dumps(demo_store, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+demo_store = load_demo_store()
+
+
+# ====================== HELPERS ======================
 def uid() -> str:
     return str(uuid.uuid4())
 
@@ -87,24 +160,47 @@ def clean_doc(doc: dict) -> dict:
     doc.pop("_id", None)
     return doc
 
-def hash_pw(pw: str) -> str:
-    return bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode()
-
-def verify_pw(pw: str, h: str) -> bool:
-    try:
-        return bcrypt.checkpw(pw.encode(), h.encode())
-    except Exception:
-        return False
-
 def make_token(user_id: str) -> str:
     payload = {"sub": user_id, "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_EXP_HOURS)}
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALG)
+
+async def use_demo_mode() -> bool:
+    if db is None:
+        return True
+    try:
+        await asyncio.wait_for(db.command("ping"), timeout=0.5)
+        return False
+    except (asyncio.TimeoutError, Exception):
+        return True
+
+
+def find_demo_user(email: str) -> Optional[dict]:
+    for user in demo_store.get("users", []):
+        if user.get("email") == email.lower():
+            return user
+    return None
+
+
+def sanitize_user(user: dict) -> dict:
+    cleaned = dict(user)
+    cleaned.pop("password_hash", None)
+    cleaned.pop("_id", None)
+    return cleaned
+
 
 async def get_current_user(creds: HTTPAuthorizationCredentials = Depends(security)) -> dict:
     if not creds:
         raise HTTPException(401, "Não autenticado")
     try:
         payload = jwt.decode(creds.credentials, JWT_SECRET, algorithms=[JWT_ALG])
+    except Exception:
+        raise HTTPException(401, "Token inválido")
+    if await use_demo_mode():
+        user = next((u for u in demo_store.get("users", []) if u.get("id") == payload["sub"]), None)
+        if not user:
+            raise HTTPException(401, "Usuário não encontrado")
+        return sanitize_user(user)
+    try:
         user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0, "password_hash": 0})
     except Exception:
         raise HTTPException(401, "Token inválido")
@@ -188,6 +284,16 @@ class QualityCreate(BaseModel):
 async def register(req: RegisterReq):
     if req.role not in ROLES:
         raise HTTPException(400, f"Cargo inválido. Use: {ROLES}")
+    if await use_demo_mode():
+        existing = find_demo_user(req.email.lower())
+        if existing:
+            raise HTTPException(400, "E-mail já cadastrado")
+        user_id = uid()
+        user = {"id": user_id, "name": req.name, "email": req.email.lower(), "password_hash": hash_pw(req.password), "role": req.role, "obra_id": demo_store.get("obra", {}).get("id"), "created_at": now_iso()}
+        demo_store.setdefault("users", []).append(user)
+        save_demo_store()
+        return {"token": make_token(user_id), "user": sanitize_user(user)}
+
     existing = await db.users.find_one({"email": req.email.lower()})
     if existing:
         raise HTTPException(400, "E-mail já cadastrado")
@@ -202,7 +308,6 @@ async def register(req: RegisterReq):
         "created_at": now_iso(),
     }
     await db.users.insert_one(user)
-    # Auto-assign first obra if exists
     obra = await db.obras.find_one({}, {"_id": 0})
     if obra:
         await db.users.update_one({"id": user_id}, {"$set": {"obra_id": obra["id"]}})
@@ -214,6 +319,11 @@ async def register(req: RegisterReq):
 
 @api_router.post("/auth/login")
 async def login(req: LoginReq):
+    if await use_demo_mode():
+        u = find_demo_user(req.email.lower())
+        if not u or not verify_pw(req.password, u["password_hash"]):
+            raise HTTPException(401, "Credenciais inválidas")
+        return {"token": make_token(u["id"]), "user": sanitize_user(u)}
     u = await db.users.find_one({"email": req.email.lower()})
     if not u or not verify_pw(req.password, u["password_hash"]):
         raise HTTPException(401, "Credenciais inválidas")
@@ -251,7 +361,15 @@ async def build_copilot_context(obra_id: Optional[str]) -> str:
 
 @api_router.post("/copilot/chat")
 async def copilot_chat(req: ChatReq, user: dict = Depends(get_current_user)):
-    # Persist user message
+    if await use_demo_mode():
+        reply_text = f"Resposta demo local: {req.message.strip() or 'mensagem'} — verifique guarda-corpo, EPI e alinhamento do pavimento."
+        demo_store.setdefault("chat_messages", []).extend([
+            {"id": uid(), "session_id": req.session_id, "user_id": user["id"], "role": "user", "content": req.message, "created_at": now_iso()},
+            {"id": uid(), "session_id": req.session_id, "user_id": user["id"], "role": "assistant", "content": reply_text, "created_at": now_iso()},
+        ])
+        save_demo_store()
+        return {"message": reply_text, "id": "msg-demo"}
+
     msg_user = {
         "id": uid(),
         "session_id": req.session_id,
@@ -298,6 +416,9 @@ async def copilot_chat(req: ChatReq, user: dict = Depends(get_current_user)):
 
 @api_router.get("/copilot/history/{session_id}")
 async def copilot_history(session_id: str, user: dict = Depends(get_current_user)):
+    if await use_demo_mode():
+        msgs = [m for m in demo_store.get("chat_messages", []) if m.get("session_id") == session_id and m.get("user_id") == user["id"]]
+        return {"messages": msgs}
     msgs = await db.chat_messages.find(
         {"session_id": session_id, "user_id": user["id"]}, {"_id": 0}
     ).sort("created_at", 1).to_list(500)
@@ -307,6 +428,11 @@ async def copilot_history(session_id: str, user: dict = Depends(get_current_user
 # ====================== RDO (VOICE DAILY REPORT) ======================
 @api_router.post("/rdo/transcribe")
 async def rdo_transcribe(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
+    if await use_demo_mode():
+        return {
+            "transcript": "Transcrição demo local. Hoje houve concretagem, clima ensolarado e 8 trabalhadores.",
+            "structured": {"text": "Transcrição demo local. Hoje houve concretagem, clima ensolarado e 8 trabalhadores.", "weather": "ensolarado", "workers_count": 8, "activities": ["Concretagem", "Organização do canteiro"], "summary": "Resumo demo local"},
+        }
     contents = await file.read()
     suffix = Path(file.filename or "audio.m4a").suffix or ".m4a"
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
@@ -325,7 +451,6 @@ async def rdo_transcribe(file: UploadFile = File(...), user: dict = Depends(get_
         except Exception:
             pass
 
-    # Structure with Claude
     system = (
         "Você é um assistente que estrutura RDOs (Relatórios Diários de Obra) a partir de transcrições de áudio. "
         "Extraia informações e retorne APENAS JSON válido (sem markdown) com o formato: "
@@ -343,6 +468,11 @@ async def rdo_transcribe(file: UploadFile = File(...), user: dict = Depends(get_
 
 @api_router.post("/rdo")
 async def rdo_create(req: RDOCreate, user: dict = Depends(get_current_user)):
+    if await use_demo_mode():
+        rdo = {"id": uid(), "obra_id": req.obra_id, "user_id": user["id"], "user_name": user["name"], "text": req.text, "voice_transcript": req.voice_transcript, "weather": req.weather, "workers_count": req.workers_count, "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "created_at": now_iso()}
+        demo_store.setdefault("rdos", []).insert(0, rdo)
+        save_demo_store()
+        return rdo
     rdo = {
         "id": uid(),
         "obra_id": req.obra_id,
@@ -361,6 +491,10 @@ async def rdo_create(req: RDOCreate, user: dict = Depends(get_current_user)):
 
 @api_router.get("/rdo")
 async def rdo_list(user: dict = Depends(get_current_user)):
+    if await use_demo_mode():
+        obra_id = user.get("obra_id")
+        items = [item for item in demo_store.get("rdos", []) if item.get("obra_id") == obra_id]
+        return {"items": items}
     obra_id = user.get("obra_id")
     items = await db.rdos.find({"obra_id": obra_id}, {"_id": 0}).sort("created_at", -1).to_list(200)
     return {"items": items}
@@ -741,6 +875,58 @@ async def obras_list(user: dict = Depends(get_current_user)):
 # ====================== SEED ======================
 @api_router.post("/seed")
 async def seed():
+    if await use_demo_mode():
+        if demo_store.get("obra") and demo_store.get("obra", {}).get("seeded"):
+            return {"ok": True, "already_seeded": True, "obra_id": demo_store["obra"]["id"]}
+
+        obra_id = demo_store.get("obra", {}).get("id") or uid()
+        demo_store["obra"] = {
+            **demo_store.get("obra", {}),
+            "id": obra_id,
+            "name": "Residencial Vila Nova",
+            "address": "Av. Paulista, 1500 - São Paulo/SP",
+            "progress": 62,
+            "start_date": "2025-08-01",
+            "end_date": "2026-12-15",
+            "seeded": True,
+            "created_at": now_iso(),
+        }
+
+        demo_store.setdefault("users", [])
+        for user in demo_store["users"]:
+            user["obra_id"] = obra_id
+
+        demo_store.setdefault("nonconformities", [])
+        if not any(item.get("title", "").startswith("Falta de guarda-corpo") for item in demo_store["nonconformities"]):
+            demo_store["nonconformities"].extend([
+                {"id": uid(), "obra_id": obra_id, "user_id": "seed", "user_name": "Sistema", "title": "Falta de guarda-corpo no pavimento 5", "description": "Ausência de proteção coletiva na periferia da laje.", "severity": "critica", "status": "aberta", "auto_generated": False, "created_at": now_iso()},
+                {"id": uid(), "obra_id": obra_id, "user_id": "seed", "user_name": "Sistema", "title": "Fissuras na alvenaria do 3º andar", "description": "Fissuras horizontais superiores a 2mm.", "severity": "alta", "status": "aberta", "auto_generated": False, "created_at": now_iso()},
+            ])
+
+        demo_store.setdefault("rdos", [])
+        if not any(item.get("text", "").startswith("Concretagem") for item in demo_store["rdos"]):
+            demo_store["rdos"].extend([
+                {"id": uid(), "obra_id": obra_id, "user_id": "seed", "user_name": "Sistema", "text": "Concretagem dos pilares P1 a P8. Equipe de 14 trabalhadores. Clima ensolarado. Sem incidentes.", "weather": "ensolarado", "workers_count": 14, "date": "2026-05-14", "created_at": now_iso()},
+            ])
+
+        demo_store.setdefault("checklists", [])
+        if not any(item.get("service_type") == "alvenaria" for item in demo_store["checklists"]):
+            demo_store["checklists"].extend([
+                {"id": uid(), "obra_id": obra_id, "user_id": "seed", "user_name": "Sistema", "service_type": "alvenaria", "items": [{"id": uid(), "title": "Prumo", "status": "pendente", "note": ""}, {"id": uid(), "title": "Nível", "status": "pendente", "note": ""}], "status": "em_andamento", "created_at": now_iso()},
+            ])
+
+        demo_store.setdefault("inspections", [])
+        if not any(item.get("location") == "Pavimento 2" for item in demo_store["inspections"]):
+            demo_store["inspections"].extend([
+                {"id": uid(), "obra_id": obra_id, "user_id": "seed", "user_name": "Sistema", "image_base64": "", "location": "Pavimento 2", "analysis": {"issues": [], "summary": "Análise demo local"}, "created_at": now_iso()},
+            ])
+
+        demo_store.setdefault("photos", [])
+        demo_store.setdefault("epis", [])
+        demo_store.setdefault("quality", [])
+        save_demo_store()
+        return {"ok": True, "obra_id": obra_id, "demo_login": "engenheiro@demo.com / demo123"}
+
     # Idempotent: skip if already seeded
     existing = await db.obras.find_one({"seeded": True})
     if existing:

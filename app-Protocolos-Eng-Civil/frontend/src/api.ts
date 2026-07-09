@@ -1,6 +1,6 @@
 import { storage } from "@/src/utils/storage";
 
-const BASE = process.env.EXPO_PUBLIC_BACKEND_URL;
+const BASE = process.env.EXPO_PUBLIC_BACKEND_URL || "http://127.0.0.1:8000";
 
 export type ApiOptions = {
   method?: "GET" | "POST" | "PUT" | "DELETE";
@@ -280,11 +280,6 @@ async function handleOfflineApi(path: string, opts: ApiOptions = {}) {
 }
 
 export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise<T> {
-  const offline = true;
-  if (offline) {
-    return handleOfflineApi(path, opts) as T;
-  }
-
   const url = `${BASE}/api${path}`;
   const headers: Record<string, string> = {};
   if (!opts.isForm) headers["Content-Type"] = "application/json";
@@ -292,19 +287,24 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
     const token = await storage.secureGet<string>("auth_token", "");
     if (token) headers["Authorization"] = `Bearer ${token}`;
   }
-  const res = await fetch(url, {
-    method: opts.method || "GET",
-    headers,
-    body: opts.isForm ? opts.body : opts.body ? JSON.stringify(opts.body) : undefined,
-  });
-  const text = await res.text();
-  let data: any = null;
-  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (!res.ok) {
-    const msg = (data && (data.detail || data.message)) || `Erro ${res.status}`;
-    throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+
+  try {
+    const res = await fetch(url, {
+      method: opts.method || "GET",
+      headers,
+      body: opts.isForm ? opts.body : opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    const text = await res.text();
+    let data: any = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+    if (!res.ok) {
+      const msg = (data && (data.detail || data.message)) || `Erro ${res.status}`;
+      throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+    }
+    return data as T;
+  } catch (error) {
+    return handleOfflineApi(path, opts) as T;
   }
-  return data as T;
 }
 
 export async function saveAuth(token: string, user: any) {

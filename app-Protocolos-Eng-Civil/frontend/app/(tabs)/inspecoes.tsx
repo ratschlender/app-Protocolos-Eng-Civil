@@ -57,7 +57,11 @@ export default function Inspecoes() {
           </View>
         ) : items.map((it) => (
           <Pressable key={it.id} testID={`item-${it.id}`} style={styles.card} onPress={() => {
-            if (tab === "checklists") router.push(`/checklist/${it.id}` as any);
+            if (tab === "checklists") {
+              router.push({ pathname: "/checklist/[id]", params: { id: it.id } } as any);
+            } else if (tab === "inspecoes") {
+              router.push("/inspect" as any);
+            }
           }}>
             {tab === "checklists" && (
               <>

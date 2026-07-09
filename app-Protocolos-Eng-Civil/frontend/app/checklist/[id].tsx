@@ -17,6 +17,7 @@ export default function ChecklistDetail() {
 
   const setStatus = async (itemId: string, status: string) => {
     try {
+      setC((prev: any) => prev ? { ...prev, items: (prev.items || []).map((it: any) => it.id === itemId ? { ...it, status } : it) } : prev);
       const upd = await api(`/checklists/${id}/update-item`, { method: "POST", body: { item_id: itemId, status } });
       setC(upd);
     } catch (e: any) { Alert.alert("Erro", String(e?.message)); }
@@ -49,7 +50,7 @@ export default function ChecklistDetail() {
             <View style={styles.actions}>
               {[
                 { s: "ok", label: "OK", color: colors.success },
-                { s: "nok", label: "NOK", color: colors.error },
+                { s: "nok", label: "NÃO OK", color: colors.error },
                 { s: "na", label: "N/A", color: colors.info },
               ].map((a) => (
                 <Pressable key={a.s} testID={`item-${it.id}-${a.s}`} onPress={() => setStatus(it.id, a.s)} style={[styles.actionBtn, it.status === a.s && { backgroundColor: a.color }]}>
