@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable, TextInput, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { api, getStoredUser } from "@/src/api";
+import { useRouter } from "expo-router";
+import { api, getStoredUser, clearAuth } from "@/src/api";
 import { colors, spacing, fonts, fontSize } from "@/src/theme";
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; created_at?: string };
@@ -15,6 +16,7 @@ const QUICK = [
 ];
 
 export default function Copiloto() {
+  const router = useRouter();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -23,6 +25,11 @@ export default function Copiloto() {
   const sessionId = useRef<string>(`sess-${Date.now()}`).current;
 
   useEffect(() => { (async () => setUser(await getStoredUser()))(); }, []);
+
+  const logout = async () => {
+    await clearAuth();
+    router.replace("/(auth)/login");
+  };
 
   const send = async (text?: string) => {
     const msg = (text ?? input).trim();
@@ -113,6 +120,8 @@ export default function Copiloto() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, borderBottomWidth: 2, borderBottomColor: colors.borderStrong, backgroundColor: colors.surface },
+  logoutBtn: { flexDirection: "row", alignItems: "center", gap: spacing.xs, borderWidth: 2, borderColor: colors.error, paddingHorizontal: spacing.sm, paddingVertical: 6, marginRight: spacing.sm },
+  logoutText: { fontFamily: fonts.display, fontWeight: "900", fontSize: fontSize.xs, color: colors.error, letterSpacing: 0.5 },
   hLabel: { fontFamily: fonts.mono, fontSize: fontSize.xs, letterSpacing: 1.5, color: colors.info, fontWeight: "700" },
   hTitle: { fontFamily: fonts.display, fontSize: fontSize.xl, fontWeight: "900", color: colors.onSurface, letterSpacing: -0.5, marginTop: 2 },
   statusDot: { flexDirection: "row", alignItems: "center", gap: spacing.xs, borderWidth: 2, borderColor: colors.borderStrong, paddingHorizontal: spacing.sm, paddingVertical: 6 },

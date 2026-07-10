@@ -54,6 +54,15 @@
       "role": "diretor",
       "obra_id": "obra-demo",
       "created_at": "2026-07-09T22:54:48.217452+00:00"
+    },
+    {
+      "id": "e61e7e0a-f6ea-4533-9655-001a01b18451",
+      "name": "Test User",
+      "email": "test_ab4358e4@demo.com",
+      "password_hash": "937e8d5fbb48bd4949536cd65b8d35c426b80d2f830c5c308e2cdec422ae2244",
+      "role": "engenheiro",
+      "obra_id": "obra-demo",
+      "created_at": "2026-07-09T23:34:48.918536+00:00"
     }
   ],
   "nonconformities": [
@@ -71,6 +80,18 @@
     }
   ],
   "rdos": [
+    {
+      "id": "6f16cf17-33e5-4fef-8f0f-5997034c9c7c",
+      "obra_id": "obra-demo",
+      "user_id": "demo-engenheiro",
+      "user_name": "Ana Silva",
+      "text": "TEST_RDO Concretagem executada",
+      "voice_transcript": null,
+      "weather": "ensolarado",
+      "workers_count": 10,
+      "date": "2026-07-09",
+      "created_at": "2026-07-09T23:34:54.165149+00:00"
+    },
     {
       "id": "rdo-demo-1",
       "obra_id": "obra-demo",
@@ -174,6 +195,38 @@
       "role": "assistant",
       "content": "Resposta demo local: fala fí — verifique guarda-corpo, EPI e alinhamento do pavimento.",
       "created_at": "2026-07-09T23:13:50.020528+00:00"
+    },
+    {
+      "id": "c42fe4e4-b7cc-4552-b92d-580e5f48fa5b",
+      "session_id": "test-b5990d09",
+      "user_id": "demo-engenheiro",
+      "role": "user",
+      "content": "Existe alguma não conformidade crítica aberta?",
+      "created_at": "2026-07-09T23:34:52.072795+00:00"
+    },
+    {
+      "id": "094e15e0-1edf-4de2-9d26-5a5a53030151",
+      "session_id": "test-b5990d09",
+      "user_id": "demo-engenheiro",
+      "role": "assistant",
+      "content": "Resposta demo local: Existe alguma não conformidade crítica aberta? — verifique guarda-corpo, EPI e alinhamento do pavimento.",
+      "created_at": "2026-07-09T23:34:52.072869+00:00"
+    },
+    {
+      "id": "07ad3279-416d-48eb-ae29-d70f2aa96440",
+      "session_id": "sess-1783640452864",
+      "user_id": "demo-engenheiro",
+      "role": "user",
+      "content": "fd",
+      "created_at": "2026-07-09T23:40:59.578937+00:00"
+    },
+    {
+      "id": "b79db241-6b6e-46e1-be09-4a1fd5f175c2",
+      "session_id": "sess-1783640452864",
+      "user_id": "demo-engenheiro",
+      "role": "assistant",
+      "content": "Resposta demo local: fd — verifique guarda-corpo, EPI e alinhamento do pavimento.",
+      "created_at": "2026-07-09T23:40:59.579025+00:00"
     }
   ]
 }

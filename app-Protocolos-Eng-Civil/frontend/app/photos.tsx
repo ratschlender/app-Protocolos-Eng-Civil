@@ -40,6 +40,9 @@ export default function PhotosScreen() {
           <Text style={styles.hLabel}>GALERIA IA</Text>
           <Text style={styles.hTitle}>Fotos ({items.length})</Text>
         </View>
+        <Pressable testID="photos-home" onPress={() => router.replace("/(tabs)")} style={styles.homeBtn}>
+          <Ionicons name="chatbubbles" size={20} color={colors.brand} />
+        </Pressable>
       </View>
 
       <View style={styles.actionRow}>
@@ -61,12 +64,14 @@ export default function PhotosScreen() {
               <View key={p.id} style={styles.card}>
                 <Image source={{ uri: p.image_base64 }} style={styles.thumb} resizeMode="cover" />
                 <View style={styles.info}>
-                  <Text style={styles.metaLine}>PAV: {p.analysis?.pavimento || "—"} • {p.analysis?.ambiente || "—"}</Text>
-                  <Text style={styles.metaLine}>SERV: {p.analysis?.servico || "—"}</Text>
-                  <Text style={styles.summary}>{p.analysis?.summary || ""}</Text>
+                  <Text style={styles.metaLine}>{p.created_at?.slice(0, 16).replace("T", " ")}</Text>
+                  {p.note ? <Text style={styles.summary}>{p.note}</Text> : null}
+                  {p.analysis?.summary ? <Text style={styles.summary}>{p.analysis.summary}</Text> : null}
                   <View style={styles.tagsRow}>
-                    {(p.tags || []).slice(0, 4).map((t: string, i: number) => (
-                      <View key={i} style={styles.tag}><Text style={styles.tagText}>{t}</Text></View>
+                    {(p.tags || []).map((t: string) => (
+                      <View key={t} style={styles.tag}>
+                        <Text style={styles.tagText}>{t.toUpperCase()}</Text>
+                      </View>
                     ))}
                   </View>
                 </View>
@@ -82,6 +87,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg, borderBottomWidth: 2, borderBottomColor: colors.borderStrong },
   back: { width: 40, height: 40, borderWidth: 2, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" },
+  homeBtn: { width: 40, height: 40, borderWidth: 2, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   hLabel: { fontFamily: fonts.mono, fontSize: fontSize.xs, letterSpacing: 1.5, color: colors.info, fontWeight: "700" },
   hTitle: { fontFamily: fonts.display, fontSize: fontSize.xl, fontWeight: "900", color: colors.onSurface, letterSpacing: -0.5, marginTop: 2 },
   actionRow: { flexDirection: "row", gap: spacing.sm, padding: spacing.lg },
